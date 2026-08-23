@@ -51,6 +51,8 @@ LABELS_PATH = REPO_ROOT / "assets" / "model_architecture.labels.json"
 
 TITLE = "DigitalNomadAgent — System Architecture"
 SUBTITLE = "Autonomous Evidence-Based Place Recommendation Agent"
+CANDIDATE_FUNNEL = "Candidate Funnel"
+CANDIDATE_FUNNEL_SUBTITLE = "~30 candidates → 8 finalists"
 
 # Everything on the canvas that is neither a pipeline module nor a tool. Kept
 # explicit so the drift test can assert the label manifest is exactly
@@ -63,6 +65,8 @@ DECORATIVE_LABELS: tuple[str, ...] = (
     "ENTRY POINT",
     "Natural-Language Request",
     "Ranked Recommendations",
+    CANDIDATE_FUNNEL,
+    CANDIDATE_FUNNEL_SUBTITLE,
     "Tool Registry",
     "External Data Sources",
     "AGENTIC",
@@ -128,6 +132,27 @@ PIPELINE: tuple[str, ...] = (
     RECOMMENDATION_GENERATOR,
     "Ranked Recommendations",
 )
+
+# Rendering order for the main vertical column. Candidate Funnel is a visual
+# pipeline step, not a canonical module; manifest modules still come from
+# app.core.module_names.ALL_MODULES.
+MAIN_PIPELINE_NODES: tuple[str, ...] = (
+    "Natural-Language Request",
+    REQUEST_INTERPRETER,
+    AGENTIC_RESEARCH,
+    CANDIDATE_FUNNEL,
+    EVIDENCE_MEMORY,
+    DYNAMIC_EVALUATION,
+    RECOMMENDATION_VALIDATOR,
+    RECOMMENDATION_GENERATOR,
+    "Ranked Recommendations",
+)
+
+MAIN_NODE_X0 = 380
+MAIN_NODE_WIDTH = 400
+MAIN_NODE_HEIGHT = 62
+MAIN_NODE_GAP = 24
+MAIN_NODE_START_Y = 246
 
 _FONT_CANDIDATES = {
     "bold": ("segoeuib.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf", "Helvetica-Bold.ttf"),
@@ -258,6 +283,8 @@ def render() -> list[str]:
     f_note = _font("regular", 16)
     f_caption = _font("regular", 13)
     f_caption_bold = _font("bold", 14)
+    f_funnel = _font("bold", 20)
+    f_funnel_note = _font("regular", 13)
     f_legend = _font("regular", 16)
     f_entry = _font("bold", 19)
     f_tag = _font("bold", 11)
@@ -285,39 +312,57 @@ def render() -> list[str]:
     labels.append("ENTRY POINT")
 
     # --- pipeline column --------------------------------------------------
-    col_x0, col_x1 = 380, 780
+    col_x0, col_x1 = MAIN_NODE_X0, MAIN_NODE_X0 + MAIN_NODE_WIDTH
     col_mid = (col_x0 + col_x1) / 2
-    box_h = 62
-    tops = [258, 346, 434, 566, 654, 742, 840, 928]
+    tops = [
+        MAIN_NODE_START_Y + index * (MAIN_NODE_HEIGHT + MAIN_NODE_GAP)
+        for index in range(len(MAIN_PIPELINE_NODES))
+    ]
     centres: dict[str, float] = {}
-    for label, top in zip(PIPELINE, tops, strict=True):
-        _box(draw, (col_x0, top, col_x1, top + box_h), fill=MODULE_FILL, edge=MODULE_EDGE)
-        _text(draw, (col_mid, top + box_h / 2), label, font=f_module, fill=MODULE_TEXT)
+    for label, top in zip(MAIN_PIPELINE_NODES, tops, strict=True):
+        node_mid_y = top + MAIN_NODE_HEIGHT / 2
+        _box(
+            draw,
+            (col_x0, top, col_x1, top + MAIN_NODE_HEIGHT),
+            fill=MODULE_FILL,
+            edge=MODULE_EDGE,
+        )
         centres[label] = top
-        labels.append(label)
+        if label == CANDIDATE_FUNNEL:
+            _text(draw, (col_mid, node_mid_y - 9), CANDIDATE_FUNNEL, font=f_funnel, fill=MODULE_TEXT)
+            _text(
+                draw,
+                (col_mid, node_mid_y + 11),
+                CANDIDATE_FUNNEL_SUBTITLE,
+                font=f_funnel_note,
+                fill=NOTE_TEXT,
+            )
+            labels += [CANDIDATE_FUNNEL, CANDIDATE_FUNNEL_SUBTITLE]
+        else:
+            _text(draw, (col_mid, node_mid_y), label, font=f_module, fill=MODULE_TEXT)
+            labels.append(label)
 
     # entry arrows into the request box
-    _line(draw, [(164, 218), (164, 289), (col_x0 - 14, 289)], ARROW)
-    _line(draw, [(393, 218), (393, 289)], ARROW)
-    _arrow_head(draw, (col_x0 - 2, 289), "right", ARROW)
+    request_mid_y = centres["Natural-Language Request"] + MAIN_NODE_HEIGHT / 2
+    _line(draw, [(164, 218), (164, request_mid_y), (col_x0 - 14, request_mid_y)], ARROW)
+    _line(draw, [(393, 218), (393, request_mid_y)], ARROW)
+    _arrow_head(draw, (col_x0 - 2, request_mid_y), "right", ARROW)
 
-    # straight arrows down the column, skipping the two that carry labels
-    for label, nxt in zip(PIPELINE, PIPELINE[1:], strict=False):
+    # straight arrows down the column
+    for label, nxt in zip(MAIN_PIPELINE_NODES, MAIN_PIPELINE_NODES[1:], strict=False):
         top, next_top = centres[label], centres[nxt]
-        if label == AGENTIC_RESEARCH:
-            continue  # drawn below, with the candidate-set note
-        _line(draw, [(col_mid, top + box_h), (col_mid, next_top - 10)], ARROW)
+        _line(draw, [(col_mid, top + MAIN_NODE_HEIGHT), (col_mid, next_top - 10)], ARROW)
         _arrow_head(draw, (col_mid, next_top - 2), "down", ARROW)
 
     research_top = centres[AGENTIC_RESEARCH]
     memory_top = centres[EVIDENCE_MEMORY]
-    _line(draw, [(col_mid, research_top + box_h), (col_mid, memory_top - 10)], ARROW)
-    _arrow_head(draw, (col_mid, memory_top - 2), "down", ARROW)
 
-    validator_bottom = centres[RECOMMENDATION_VALIDATOR] + box_h
+    validator_bottom = centres[RECOMMENDATION_VALIDATOR] + MAIN_NODE_HEIGHT
+    approval_x = col_x1 + 22
+    approval_y = validator_bottom + MAIN_NODE_GAP / 2
     _text(
         draw,
-        (col_mid + 14, validator_bottom + 12),
+        (approval_x, approval_y - 8),
         "Approved ->",
         font=f_note,
         fill=APPROVED_TEXT,
@@ -325,7 +370,7 @@ def render() -> list[str]:
     )
     _text(
         draw,
-        (col_mid + 14, validator_bottom + 29),
+        (approval_x, approval_y + 9),
         "final Dynamic Eval pass",
         font=f_caption,
         fill=APPROVED_TEXT,
@@ -385,14 +430,14 @@ def render() -> list[str]:
     # The gap between the column and the panel is only ~140px, so the two flow
     # captions are stacked rather than set on one line.
     gap_mid = (col_x1 + panel_x0) / 2
-    research_mid_y = research_top + box_h / 2
+    research_mid_y = research_top + MAIN_NODE_HEIGHT / 2
     _line(draw, [(col_x1, research_mid_y), (panel_x0 - 10, research_mid_y)], ARROW)
     _arrow_head(draw, (panel_x0 - 2, research_mid_y), "right", ARROW)
     _text(draw, (gap_mid, research_mid_y - 32), "AGENTIC", font=f_caption_bold, fill=APPROVED_TEXT)
     _text(draw, (gap_mid, research_mid_y - 14), "tool selection", font=f_caption, fill=NOTE_TEXT)
     labels += ["AGENTIC", "tool selection"]
 
-    memory_mid_y = memory_top + box_h / 2
+    memory_mid_y = memory_top + MAIN_NODE_HEIGHT / 2
     _line(draw, [(panel_x0, memory_mid_y), (col_x1 + 10, memory_mid_y)], ARROW)
     _arrow_head(draw, (col_x1 + 2, memory_mid_y), "left", ARROW)
     _text(draw, (gap_mid, memory_mid_y - 18), "normalized evidence", font=f_caption, fill=NOTE_TEXT)
@@ -404,8 +449,8 @@ def render() -> list[str]:
     _dashed(
         draw,
         [
-            (col_x1, validator_top + box_h / 2),
-            (loop_x, validator_top + box_h / 2),
+            (col_x1, validator_top + MAIN_NODE_HEIGHT / 2),
+            (loop_x, validator_top + MAIN_NODE_HEIGHT / 2),
             (loop_x, research_mid_y + 34),
             (col_x1 + 10, research_mid_y + 34),
         ],
@@ -442,8 +487,8 @@ def render() -> list[str]:
     # beside the module that actually makes the decision.
     shortcut_x = 368
     interpreter_top = centres[REQUEST_INTERPRETER]
-    final_mid_y = centres["Ranked Recommendations"] + box_h / 2
-    scope_origin_y = interpreter_top + box_h - 12
+    final_mid_y = centres["Ranked Recommendations"] + MAIN_NODE_HEIGHT / 2
+    scope_origin_y = interpreter_top + MAIN_NODE_HEIGHT - 12
     _dashed(
         draw,
         [
@@ -487,7 +532,7 @@ def render() -> list[str]:
     # Request Interpreter's edge rather than the bottom, so the two markers
     # visibly branch apart from the first pixel instead of running parallel.
     loop_x = 340
-    nlr_mid_y = centres["Natural-Language Request"] + box_h / 2
+    nlr_mid_y = centres["Natural-Language Request"] + MAIN_NODE_HEIGHT / 2
     ask_origin_y = interpreter_top + 12
     _dashed(
         draw,

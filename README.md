@@ -85,10 +85,10 @@ Always exactly 4 top-level fields, success or error, never FastAPI's default `{"
 
 Hard deadline **270s** (research stops at 210s; 60s left to score/generate), inside the course's
 300s Vercel ceiling — every fallback is disclosed, never a raw error or hang. The body is always
-exactly `{"prompt": "..."}`, including for automated grading — always one final recommendation,
-never a mid-way clarifying question (it becomes a disclosed assumption instead). Exception: the
-deployed frontend adds an `X-Interactive-Mode: true` header to restore real clarification for a
-human at the keyboard.
+exactly `{"prompt": "..."}`. For in-scope requests, automated grading always returns one final
+response with up to 8 ranked recommendations, never a mid-way clarifying question (it becomes a
+disclosed assumption instead). Exception: the deployed frontend adds an `X-Interactive-Mode: true`
+header to restore real clarification for a human at the keyboard.
 
 `DELETE /api/history` / `POST /api/history/delete` are additive UI-only endpoints, not part of the
 4 required ones.

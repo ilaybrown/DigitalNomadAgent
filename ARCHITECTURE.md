@@ -83,9 +83,10 @@ reference example uses (its `IntentAnalyzer` module decides `in_scope` before an
   ever runs — no candidates generated, no tools called, no evidence stored. This costs no LLM call
   beyond the Interpreter's own, since it is one more field on the same structured response.
 - **`interpreting → clarification_required`** whenever the Request Interpreter marks
-  `clarification_required=True` (e.g. purpose is entirely unclear, or a study request has no
-  discernible academic field). What happens next depends on the caller: `POST /api/execute` is
-  stateless and single-shot for everyone, and an automated grader can only ever send the documented
+  `clarification_required=True` (e.g. the purpose is entirely unclear or essential request details
+  are too ambiguous to proceed reliably). What happens next depends on the caller:
+  `POST /api/execute` is stateless and single-shot for everyone, and an automated grader can only
+  ever send the documented
   bare request body, so by default this state does **not** dead-end the run — `Orchestrator`'s
   `_resolve_ambiguous_profile` records the would-be clarification as a disclosed assumption
   (defaulting an unresolved `purpose` to `"mixed"`) and the pipeline continues through
