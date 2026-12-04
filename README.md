@@ -1,36 +1,64 @@
-# DigitalNomadAgent (fork)
+# DigitalNomadAgent - Autonomous Evidence-Based Place Recommendation Agent
 
-> Fork of [edanperetz2/DigitalNomadAgent](https://github.com/edanperetz2/DigitalNomadAgent), a three-person Technion course project (team "Shani, Idan & Ilay"). The original authors are credited below. This fork exists to show my part of the work.
+> A three-person course project at the Technion (team "Shani, Idan & Ilay"). This repository is my copy of the team's work: [edanperetz2/DigitalNomadAgent](https://github.com/edanperetz2/DigitalNomadAgent).
 
-DigitalNomadAgent is an autonomous, evidence-based agent that recommends cities, regions or destinations from a free-text request (remote work, study, vacation, relocation). It proposes candidates with an LLM, filters them deterministically, researches the finalists with tools over open data, scores them, and returns a ranked, source-cited recommendation through a FastAPI service with a web UI.
+## Overview
 
-## My contribution
+DigitalNomadAgent recommends cities, regions or destinations from a free-text request (remote work, study, vacation, relocation). It proposes candidates with an LLM, filters them deterministically, researches the finalists with tools over open data, scores them, and returns a ranked, source-cited recommendation through a FastAPI service with a web UI.
 
-**Agent logic: budget scope and evidence (merged into main)**
-My branch of agent updates was merged by the repository owner (commit `649412a`, "Merge Ilay's improvements") and added:
-- Budget-scope-aware affordability comparisons: accommodation-only vs. total living cost vs. excluding accommodation.
-- A student-housing proxy disclosure.
-- A four-state hard-constraint evidence model: Verified, Borderline, No Evidence, Requirement Not Met.
-- Deterministic repair of missing or malformed per-candidate sections in the LLM-written recommendation.
-- A frontend update with clickable citation links and a Fit Score / Evidence Coverage split on result cards.
+## Key Features
 
-The owner fixed a few issues on top of this before merging (a test-isolation default and two stray edits). The merge note records a full test run of 973 passed, 1 skipped.
+- Hard constraints (such as budget and car-free living) and soft preferences extracted from natural language
+- Deterministic filtering to 8 finalists, then research with tools chosen per request from 13 open-data tools
+- Evidence memory with a four-state constraint model: Verified, Borderline, No Evidence, Requirement Not Met
+- Ranked answer with clickable source citations, a Fit Score and an Evidence Coverage score
+- Budget control, graceful degradation and a recommendation validator
 
-**Frontend redesign (PlaceMatch interface)**
-- Redesigned the UI: new hero landing page, restyled CSS (about 1,500 lines), a larger `app.js` for interaction, and a new template. Commit `02a7713`, delivered in [PR #1](https://github.com/edanperetz2/DigitalNomadAgent/pull/1).
-- Added saved-search history: a new `saved_searches.py` module, database support, route wiring, and an integration test (`test_saved_search_history.py`).
+## My Contributions
 
-**Architecture diagram and documentation**
-- Updated the architecture diagram, its renderer script (`scripts/render_architecture.py`) and `ARCHITECTURE.md` / README text (commit `82993cd`).
+- **Agent logic (merged into main, commit `649412a`):** budget-scope-aware affordability comparisons (accommodation-only, total living cost, excluding accommodation), a student-housing proxy disclosure, the four-state hard-constraint evidence model, and deterministic repair of missing or malformed per-candidate sections in the LLM answer.
+- **Frontend:** clickable citation links and the Fit Score / Evidence Coverage split on result cards, then a redesign of the interface ("PlaceMatch") with a new hero landing page, restyled CSS and interaction code (commit `02a7713`, [PR #1](https://github.com/edanperetz2/DigitalNomadAgent/pull/1)).
+- **Saved-search history:** new `saved_searches.py` module, database support, route wiring and an integration test.
+- **Architecture documentation:** updated the architecture diagram, its renderer (`scripts/render_architecture.py`), `ARCHITECTURE.md` and README text (commit `82993cd`).
 
-I am one of three team members. The project owner's account made most commits, and Shani Goren made many of the commits on answer quality and validation.
+## System Architecture
 
-## Tech stack
+```mermaid
+flowchart LR
+    U[User request] --> RI[Request Interpreter]
+    RI --> AR[Agentic Research: recall, filter, tool selection]
+    AR --> TR[Tool Registry: 13 research tools]
+    TR --> EM[Evidence Memory]
+    EM --> DE[Dynamic Evaluation]
+    DE --> RG[Recommendation Generator]
+    RG --> RV[Recommendation Validator]
+    RV --> A[Ranked, cited answer]
+```
 
-Python, FastAPI, Pydantic, httpx, SQLite (aiosqlite), Jinja2, vanilla HTML/CSS/JS, LLM calls with JSON repair and tracing, Pillow for diagram rendering, pytest and Ruff, deployed on Vercel.
+Four modules call an LLM, once each per request; everything else is deterministic Python. The rendered diagram is `assets/model_architecture.png`. Full explanation: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Credits
+## Testing & Results
 
-Original project by [edanperetz2](https://github.com/edanperetz2) (Idan Peretz), Shani Goren and Ilay Braunshtein. Original repository: https://github.com/edanperetz2/DigitalNomadAgent. Licensed under MIT, as in the original.
+From the team's validation report ([docs/VALIDATION.md](docs/VALIDATION.md), last updated 2026-08-19):
 
-The original README is kept in the repository as [README_ORIGINAL.md](README_ORIGINAL.md). It has the API contracts, architecture overview and setup steps.
+- `pytest -q`: **1003 passed, 1 skipped, 0 failed**
+- `ruff check .`: all checks passed
+- Live runtime checks of the API endpoints in the exact spec format, backend and UI
+
+## Getting Started
+
+```
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+copy .env.example .env      # cp on macOS/Linux
+pytest -q
+uvicorn app.main:app --reload
+```
+
+Environment variables, API contracts and deployment steps are in [README_ORIGINAL.md](README_ORIGINAL.md).
+
+## Team & Credits
+
+Built by [edanperetz2](https://github.com/edanperetz2) (Idan Peretz), Shani Goren and Ilay Braunshtein ([@ilaybrown](https://github.com/ilaybrown)). Original repository: https://github.com/edanperetz2/DigitalNomadAgent. Licensed under MIT, as in the original.
+
+The team's original README is kept as [README_ORIGINAL.md](README_ORIGINAL.md).
