@@ -1,5 +1,7 @@
 # DigitalNomadAgent - Autonomous Evidence-Based Place Recommendation Agent
 
+[![CI](https://github.com/ilaybrown/DigitalNomadAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/ilaybrown/DigitalNomadAgent/actions/workflows/ci.yml)
+
 **[Live Demo](https://digitalnomadagent.vercel.app/)**
 
 > A three-person course project at the Technion (team "Shani, Idan & Ilay"). This repository is my copy of the team's work: [edanperetz2/DigitalNomadAgent](https://github.com/edanperetz2/DigitalNomadAgent).
