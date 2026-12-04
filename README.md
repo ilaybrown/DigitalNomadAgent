@@ -1,10 +1,16 @@
 # DigitalNomadAgent - Autonomous Evidence-Based Place Recommendation Agent
 
+**[Live Demo](https://digitalnomadagent.vercel.app/)**
+
 > A three-person course project at the Technion (team "Shani, Idan & Ilay"). This repository is my copy of the team's work: [edanperetz2/DigitalNomadAgent](https://github.com/edanperetz2/DigitalNomadAgent).
 
 ## Overview
 
 DigitalNomadAgent recommends cities, regions or destinations from a free-text request (remote work, study, vacation, relocation). It proposes candidates with an LLM, filters them deterministically, researches the finalists with tools over open data, scores them, and returns a ranked, source-cited recommendation through a FastAPI service with a web UI.
+
+## Technologies
+
+Python · FastAPI · Pydantic · LLMs · SQLite · httpx · REST APIs · Docker · pytest · Ruff · Vercel
 
 ## Key Features
 
@@ -30,12 +36,17 @@ flowchart LR
     AR --> TR[Tool Registry: 13 research tools]
     TR --> EM[Evidence Memory]
     EM --> DE[Dynamic Evaluation]
-    DE --> RG[Recommendation Generator]
-    RG --> RV[Recommendation Validator]
-    RV --> A[Ranked, cited answer]
+    DE --> RV[Recommendation Validator]
+    RV -- gaps found: one extra research round --> AR
+    RV -- approved --> RG[Recommendation Generator]
+    RG --> A[Ranked, cited answer]
 ```
 
-Four modules call an LLM, once each per request; everything else is deterministic Python. The rendered diagram is `assets/model_architecture.png`. Full explanation: [ARCHITECTURE.md](ARCHITECTURE.md).
+The standard execution flow uses four LLM-powered modules, with bounded retries and deterministic validation, filtering, and fallback mechanisms; everything else is deterministic Python.
+
+![System Architecture](assets/model_architecture.png)
+
+Full explanation: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Testing & Results
 
